@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Social Media Repurposer - History</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>AI Social Media Repurposer</h1>
+      <nav>
+        <a href="/">Repurpose</a>
+        <a href="/history" class="active">History</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2>Repurpose History</h2>
+    <p class="subtitle">View and reuse your previously generated content</p>
+
+    <div id="history-list" class="history-list">
+      <p class="loading">Loading history...</p>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let historyData = [];
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/content/history');
+        const data = await res.json();
+        if (data.success) {
+          historyData = data.items;
+          renderHistory();
+        }
+      } catch (error) {
+        document.getElementById('history-list').innerHTML =
+          '<p class="error">Failed to load history</p>';
+      }
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-list');
+
+      if (historyData.length === 0) {
+        container.innerHTML = '<p class="empty">No history yet. <a href="/">Start repurposing content</a></p>';
+        return;
+      }
+
+      container.innerHTML = historyData.map(item => `
+        <div class="history-item" data-id="${item.id}">
+          <div class="history-header">
+            <span class="history-type">${item.contentType}</span>
+            <span class="history-date">${formatDate(item.createdAt)}</span>
+          </div>
+          <p class="history-preview">${escapeHtml(item.originalContent)}</p>
+          <div class="history-actions">
+            <button onclick="viewItem('${item.id}')" class="btn-small">View Content</button>
+            <button onclick="deleteItem('${item.id}')" class="btn-small btn-danger">Delete</button>
+          </div>
+          <div class="history-content" id="content-${item.id}" style="display: none;">
+            <div class="content-tabs">
+              <button class="tab-btn active" onclick="showTab('${item.id}', 'twitter')">Twitter</button>
+              <button class="tab-btn" onclick="showTab('${item.id}', 'linkedin')">LinkedIn</button>
+              <button class="tab-btn" onclick="showTab('${item.id}', 'instagram')">Instagram</button>
+              <button class="tab-btn" onclick="showTab('${item.id}', 'youtube')">YouTube</button>
+            </div>
+            <div class="tab-content" id="tab-${item.id}-twitter">
+              ${item.repurposed.twitterThread ? item.repurposed.twitterThread.map((tweet, i) => `
+                <div class="tweet">
+                  <span class="tweet-num">${i + 1}.</span>
+                  <span class="tweet-text">${escapeHtml(tweet)}</span>
+                  <button onclick="copyText('${escapeHtml(tweet).replace(/'/g, "\\'")}')">Copy</button>
+                </div>
+              `).join('') : '<p>No Twitter content</p>'}
+            </div>
+            <div class="tab-content" id="tab-${item.id}-linkedin" style="display: none;">
+              <pre>${escapeHtml(item.repurposed.linkedinPost || 'No LinkedIn content')}</pre>
+              <button onclick="copyText('${escapeHtml(item.repurposed.linkedinPost || '').replace(/'/g, "\\'")}')">Copy</button>
+            </div>
+            <div class="tab-content" id="tab-${item.id}-instagram" style="display: none;">
+              <pre>${escapeHtml(item.repurposed.instagramCaption || 'No Instagram content')}</pre>
+              <button onclick="copyText('${escapeHtml(item.repurposed.instagramCaption || '').replace(/'/g, "\\'")}')">Copy</button>
+            </div>
+            <div class="tab-content" id="tab-${item.id}-youtube" style="display: none;">
+              <pre>${escapeHtml(item.repurposed.youtubeDescription || 'No YouTube content')}</pre>
+              <button onclick="copyText('${escapeHtml(item.repurposed.youtubeDescription || '').replace(/'/g, "\\'")}')">Copy</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function viewItem(id) {
+      const content = document.getElementById('content-' + id);
+      content.style.display = content.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function showTab(id, platform) {
+      const tabs = ['twitter', 'linkedin', 'instagram', 'youtube'];
+      tabs.forEach(t => {
+        document.getElementById('tab-' + id + '-' + t).style.display = t === platform ? 'block' : 'none';
+      });
+
+      const btns = event.target.parentElement.querySelectorAll('.tab-btn');
+      btns.forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('Delete this item?')) return;
+
+      try {
+        const res = await fetch('/api/content/' + id, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+          loadHistory();
+          showToast('Deleted');
+        }
+      } catch (error) {
+        showToast('Failed to delete', 'error');
+      }
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      showToast('Copied to clipboard!');
+    }
+
+    function formatDate(dateString) {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast show ' + type;
+      setTimeout(() => toast.className = 'toast', 3000);
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>

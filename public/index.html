@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Social Media Repurposer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>AI Social Media Repurposer</h1>
+      <nav>
+        <a href="/" class="active">Repurpose</a>
+        <a href="/history">History</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="input-section">
+      <h2>Transform Your Content</h2>
+      <p class="subtitle">Paste your blog post, article, or video transcript and get social-ready content</p>
+
+      <form id="repurposeForm">
+        <div class="form-group">
+          <label for="contentType">Content Type</label>
+          <select id="contentType" name="contentType">
+            <option value="blog post">Blog Post</option>
+            <option value="video transcript">Video Transcript</option>
+            <option value="article">Article</option>
+            <option value="podcast notes">Podcast Notes</option>
+            <option value="newsletter">Newsletter</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="content">Your Content (up to 10,000 characters)</label>
+          <textarea id="content" name="content" rows="12"
+            placeholder="Paste your long-form content here..."></textarea>
+          <small class="char-count"><span id="charCount">0</span>/10,000</small>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">
+          <span class="btn-text">Repurpose Content</span>
+          <span class="btn-loading" style="display: none;">Generating...</span>
+        </button>
+      </form>
+    </div>
+
+    <div id="results" class="results-section" style="display: none;">
+      <h2>Your Repurposed Content</h2>
+
+      <div class="platform-tabs">
+        <button class="tab active" data-platform="twitter">Twitter Thread</button>
+        <button class="tab" data-platform="linkedin">LinkedIn</button>
+        <button class="tab" data-platform="instagram">Instagram</button>
+        <button class="tab" data-platform="youtube">YouTube</button>
+      </div>
+
+      <div class="platform-content" id="twitter-content">
+        <div class="content-header">
+          <h3>Twitter Thread</h3>
+          <button onclick="copyAll('twitter')" class="btn-copy">Copy All</button>
+        </div>
+        <div id="twitter-thread" class="thread-container"></div>
+      </div>
+
+      <div class="platform-content" id="linkedin-content" style="display: none;">
+        <div class="content-header">
+          <h3>LinkedIn Post</h3>
+          <button onclick="copyContent('linkedin')" class="btn-copy">Copy</button>
+        </div>
+        <div id="linkedin-post" class="post-container"></div>
+      </div>
+
+      <div class="platform-content" id="instagram-content" style="display: none;">
+        <div class="content-header">
+          <h3>Instagram Caption</h3>
+          <button onclick="copyContent('instagram')" class="btn-copy">Copy</button>
+        </div>
+        <div id="instagram-caption" class="post-container"></div>
+      </div>
+
+      <div class="platform-content" id="youtube-content" style="display: none;">
+        <div class="content-header">
+          <h3>YouTube Description</h3>
+          <button onclick="copyContent('youtube')" class="btn-copy">Copy</button>
+        </div>
+        <div id="youtube-description" class="post-container"></div>
+      </div>
+
+      <button onclick="resetForm()" class="btn-secondary" style="margin-top: 2rem;">Repurpose More Content</button>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
